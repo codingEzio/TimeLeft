@@ -88,3 +88,20 @@ Deno.test("labels resolve all three languages", () => {
     }
   }
 });
+
+Deno.test("snapshot uses its own instant and zone for life and second bounds", () => {
+  const birth = { birthDate: "2200-01-01", lifeHorizonAge: 80 };
+  const instant = Date.parse("2199-12-31T18:00:00Z");
+  equal(
+    snapshot(instant, birth, "Asia/Taipei").find((r) => r.id === "life")
+      ?.unknown,
+    false,
+  );
+  equal(
+    snapshot(instant, birth, "UTC").find((r) => r.id === "life")?.unknown,
+    true,
+  );
+  const second = snapshot(-250, null, "UTC").find((r) => r.id === "second");
+  equal(second?.remainingMs, 250);
+  equal(second?.elapsedMs, 750);
+});

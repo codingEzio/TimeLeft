@@ -289,13 +289,14 @@ export function mountTimeCanvas(host: HTMLElement, initial: TimeCanvasOptions) {
     // Second and minute boundaries remain precise without recomputing larger calendar windows each frame.
     for (const id of ["second", "minute"]) {
       const length = id === "second" ? 1000 : 60000;
-      const progress = (now % length) / length;
+      const elapsedMs = ((now % length) + length) % length;
+      const progress = elapsedMs / length;
       rows[id] = {
         ...rows[id],
         progress,
         ratio: 1 - progress,
-        elapsedMs: now % length,
-        remainingMs: length - now % length,
+        elapsedMs,
+        remainingMs: length - elapsedMs,
       };
     }
     const ctx = canvas.getContext("2d")!;

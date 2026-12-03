@@ -300,8 +300,15 @@ function makeClock(profile, timeZone) {
     };
   }
 
-  function lifeHorizonRange() {
-    if (!validateProfile(profile)) return { startMs: NaN, endMs: NaN };
+  function lifeHorizonRange(nowMs) {
+    if (!profile) return { startMs: NaN, endMs: NaN };
+    const { year, month, day } = zonedParts(nowMs);
+    const civilDate = [year, month, day].map((part, index) =>
+      String(part).padStart(index === 0 ? 4 : 2, "0")
+    ).join("-");
+    if (!validateProfile(profile, civilDate)) {
+      return { startMs: NaN, endMs: NaN };
+    }
     return {
       startMs: instantFromZoned(parseDate(profile.birthDate)),
       endMs: instantFromZoned(lifeTargetDate(profile)),
@@ -428,7 +435,7 @@ function makeClock(profile, timeZone) {
   }
 
   function currentSecondRange(nowMs) {
-    const startMs = nowMs - (nowMs % 1000);
+    const startMs = Math.floor(nowMs / 1000) * 1000;
     return { startMs, endMs: startMs + 1000 };
   }
 

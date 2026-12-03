@@ -1,4 +1,5 @@
 // Pure calendar validation adapted from code by codingEzio. No storage.
+/** @param {Date|string} today A local Date or a YYYY-MM-DD civil date. */
 export function validateProfile(value, today = new Date()) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value?.birthDate ?? "");
   if (!match) return null;
@@ -6,9 +7,11 @@ export function validateProfile(value, today = new Date()) {
   const date = new Date(0);
   date.setUTCFullYear(y, m - 1, d);
   date.setUTCHours(0, 0, 0, 0);
-  const localToday = `${today.getFullYear()}-${
-    String(today.getMonth() + 1).padStart(2, "0")
-  }-${String(today.getDate()).padStart(2, "0")}`;
+  const localToday = typeof today === "string"
+    ? today
+    : `${String(today.getFullYear()).padStart(4, "0")}-${
+      String(today.getMonth() + 1).padStart(2, "0")
+    }-${String(today.getDate()).padStart(2, "0")}`;
   const age = Number(value.lifeHorizonAge);
   // Whole birthdays, within the four-digit calendar supported by date inputs.
   if (
