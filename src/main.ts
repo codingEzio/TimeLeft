@@ -28,6 +28,7 @@ const root = document.querySelector<HTMLElement>("#app")!;
 const showcase = root.hasAttribute("data-showcase");
 const query = new URLSearchParams(location.search);
 const compactMode = showcase || query.get("view") === "compact";
+const contoursFirst = showcase && query.get("view") !== "compact";
 root.toggleAttribute("data-compact", compactMode);
 const requestedLanguage = query.get("lang");
 const initialLanguage = showcase &&
@@ -556,13 +557,17 @@ if (compact) {
     }
     render();
   };
-  el<HTMLInputElement>("showAll").onchange = ({ currentTarget }) => {
-    const expanded = (currentTarget as HTMLInputElement).checked;
+  const showAll = el<HTMLInputElement>("showAll");
+  const updateView = () => {
+    const expanded = showAll.checked;
     scene.hidden = !expanded;
     el("clock").hidden = expanded;
     el("layout").hidden = !expanded;
     sceneUpdate();
   };
+  showAll.checked = contoursFirst;
+  showAll.onchange = updateView;
+  updateView();
 }
 render();
 if (showcase) document.body.dataset.demoReady = "true";
