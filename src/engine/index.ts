@@ -15,6 +15,7 @@ export interface TimeCanvasOptions {
   birthDate: string | null;
   lifeHorizonAge: number;
   locale: string;
+  timeZone?: string;
   layout: "contours" | "core";
   direction: "remaining" | "elapsed";
   units: Record<string, string>;
@@ -282,7 +283,7 @@ export function mountTimeCanvas(host: HTMLElement, initial: TimeCanvasOptions) {
       cachedRows = snapshot(now, {
         birthDate: options.birthDate,
         lifeHorizonAge: options.lifeHorizonAge,
-      });
+      }, options.timeZone);
       cachedSecond = second;
     }
     const rows = Object.fromEntries(cachedRows.map((row) => [row.id, row]));

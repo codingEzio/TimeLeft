@@ -1,4 +1,11 @@
-import { mountTimeCanvas, type TimeCanvasOptions } from "./engine/index.ts";
+import { zonedParts } from "./engine/time.js";
+import { compactCopy, mountCompactClock } from "./compact.ts";
+import {
+  mountTimeCanvas,
+  rangeLabel,
+  TIME_RANGES,
+  type TimeCanvasOptions,
+} from "./engine/index.ts";
 import { copy } from "./copy.ts";
 import {
   empty,
@@ -18,7 +25,17 @@ const language = (): Language =>
     ? (/hant|tw|hk|mo/i.test(navigator.language) ? "zh-Hant" : "zh-Hans")
     : "en";
 const root = document.querySelector<HTMLElement>("#app")!;
-let state = empty(language()),
+const showcase = root.hasAttribute("data-showcase");
+const query = new URLSearchParams(location.search);
+const compactMode = showcase || query.get("view") === "compact";
+root.toggleAttribute("data-compact", compactMode);
+const requestedLanguage = query.get("lang");
+const initialLanguage = showcase &&
+    (requestedLanguage === "en" || requestedLanguage === "zh-Hans" ||
+      requestedLanguage === "zh-Hant")
+  ? requestedLanguage
+  : language();
+let state = empty(initialLanguage),
   expected: string | null = null,
   readFailed = false,
   unverified = false,
@@ -30,6 +47,18 @@ try {
     const value: unknown = JSON.parse(expected);
     if (!validState(value)) throw Error("invalid_state");
     state = value;
+  } else if (showcase) {
+    // Read preferences from the earlier Showcase on this same origin.
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("showcase.timeleft.v1") ?? "null",
+      );
+      if (saved?.direction === "elapsed") state.display.direction = "elapsed";
+      if (saved?.zone === "UTC") state.display.timeZone = "UTC";
+      if (TIME_RANGES.some(({ id }) => id === saved?.window)) {
+        state.display.range = saved.window;
+      }
+    } catch { /* Keep the defaults when the previous preview was invalid. */ }
   }
 } catch {
   readFailed = true;
@@ -47,7 +76,13 @@ const esc = (value: string) =>
     }[c]!),
   );
 root.innerHTML =
-  `<header><div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><strong>TIMELEFT</strong></div><button id="settings" class="icon" type="button">⚙</button></header><section class="instrument"><div class="controls"><label class="control-label"><span id="personLabel"></span><select id="person"></select></label><button id="add" class="button add" type="button"></button><button id="layout" class="button layout" type="button"></button><button id="direction" class="button direction" type="button"></button></div><div id="scene" class="scene"></div><div class="hint" id="hint"></div></section><aside id="panel" hidden aria-labelledby="settingsTitle"><div class="panel-head"><h1 id="settingsTitle"></h1><button class="icon" id="close" type="button">×</button></div><div id="content"></div></aside><div id="status" class="status" role="status" aria-live="polite"></div><input id="file" type="file" accept="application/json,.json" hidden><div id="preview" class="preview" hidden><div class="preview-card" role="dialog" aria-modal="true" aria-labelledby="previewTitle"><h2 id="previewTitle"></h2><p id="previewSummary"></p><p class="details" id="previewDetails"></p><div class="actions"><button class="button" id="cancelImport" type="button"></button><button class="button" id="applyImport" type="button"></button></div></div></div>`;
+  `<header><div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><strong>TIMELEFT</strong></div><button id="settings" class="icon" type="button">⚙</button></header><section class="instrument"><div class="controls"><label class="control-label"><span id="personLabel"></span><select id="person"></select></label><button id="add" class="button add" type="button"></button><button id="layout" class="button layout" type="button"></button><button id="direction" class="button direction" type="button"></button></div>${
+    compactMode
+      ? `<details class="clock-options"><summary id="clockOptions"></summary><div class="clock-fields"><label class="control-label"><span id="rangeLabel"></span><select id="window"></select></label><label class="control-label"><span id="zoneLabel"></span><select id="zone"><option value="local"></option><option value="UTC">UTC</option></select></label><label class="clock-all"><input id="showAll" type="checkbox"> <span id="showAllLabel"></span></label></div></details><div id="clock" class="clock"><div id="reading-label"></div><output id="reading"></output><progress id="progress" max="1"></progress><div id="bounds"></div></div>`
+      : ""
+  }<div id="scene" class="scene"${
+    compactMode ? " hidden" : ""
+  }></div><div class="hint" id="hint"></div></section><aside id="panel" hidden aria-labelledby="settingsTitle"><div class="panel-head"><h1 id="settingsTitle"></h1><button class="icon" id="close" type="button">×</button></div><div id="content"></div></aside><div id="status" class="status" role="status" aria-live="polite"></div><input id="file" type="file" accept="application/json,.json" hidden><div id="preview" class="preview" hidden><div class="preview-card" role="dialog" aria-modal="true" aria-labelledby="previewTitle"><h2 id="previewTitle"></h2><p id="previewSummary"></p><p class="details" id="previewDetails"></p><div class="actions"><button class="button" id="cancelImport" type="button"></button><button class="button" id="applyImport" type="button"></button></div></div></div>`;
 const el = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const panel = el<HTMLElement>("panel"),
@@ -56,6 +91,18 @@ const panel = el<HTMLElement>("panel"),
   select = el<HTMLSelectElement>("person"),
   dialog = el<HTMLElement>("preview");
 const scene = el<HTMLDivElement>("scene");
+if (compactMode) {
+  const fields = root.querySelector(".clock-fields")!;
+  fields.append(select.closest("label")!, el("layout"));
+  el("layout").hidden = true;
+}
+if (showcase) {
+  const disclosure = el("clockOptions").parentElement!;
+  const row = document.createElement("div");
+  row.className = "clock-actions";
+  disclosure.before(row);
+  row.append(disclosure, el("settings"));
+}
 const initial: TimeCanvasOptions = {
   birthDate: null,
   lifeHorizonAge: 1,
@@ -67,6 +114,7 @@ const initial: TimeCanvasOptions = {
   onUnitChange: (id, value) => unitChange(id, value),
 };
 const canvas = mountTimeCanvas(scene, initial);
+const compact = compactMode ? mountCompactClock(el("clock")) : null;
 function message(value: string) {
   status.textContent = value;
 }
@@ -108,10 +156,14 @@ function sceneUpdate() {
     birth = p?.birth
       ? (p.birth.length === 7 ? `${p.birth}-01` : p.birth)
       : null;
-  const today = new Date(),
-    localToday = `${today.getFullYear().toString().padStart(4, "0")}-${
-      String(today.getMonth() + 1).padStart(2, "0")
-    }-${String(today.getDate()).padStart(2, "0")}`;
+  const timeZone = state.display.timeZone ?? "local";
+  const today = zonedParts(
+    Date.now(),
+    timeZone === "local" ? undefined : timeZone,
+  );
+  const localToday = `${String(today.year).padStart(4, "0")}-${
+    String(today.month).padStart(2, "0")
+  }-${String(today.day).padStart(2, "0")}`;
   const configured = !!birth && birth <= localToday && p?.lifespan !== null &&
     p?.lifespan !== undefined;
   el("hint").textContent = !p
@@ -121,7 +173,18 @@ function sceneUpdate() {
     : (p.tentative || p.source === "estimate" || p.birth.length === 7)
     ? t("approx")
     : "";
+  const range = state.display.range ?? "day";
+  compact?.update({
+    range,
+    timeZone,
+    language: state.language,
+    direction: state.display.direction,
+    birthDate: configured ? birth : null,
+    lifeHorizonAge: p?.lifespan ?? 1,
+    unit: state.display.units[range],
+  }, t(state.display.direction));
   canvas.update({
+    timeZone: timeZone === "local" ? undefined : timeZone,
     birthDate: configured ? birth : null,
     lifeHorizonAge: p?.lifespan ?? 1,
     locale: state.language,
@@ -146,7 +209,24 @@ function unitChange(id: string, value: string) {
 function render() {
   document.documentElement.lang = state.language;
   document.documentElement.dataset.theme = state.theme;
-  document.documentElement.dataset.font = state.font;
+  document.documentElement.dataset.font = showcase ? "system" : state.font;
+  if (compact) {
+    const words = compactCopy[state.language];
+    el("clockOptions").textContent = words.options;
+    el("rangeLabel").textContent = words.range;
+    el("zoneLabel").textContent = words.zone;
+    el("showAllLabel").textContent = words.all;
+    const windowSelect = el<HTMLSelectElement>("window");
+    windowSelect.replaceChildren(
+      ...TIME_RANGES.map(({ id }) =>
+        new Option(rangeLabel(state.language, id), id)
+      ),
+    );
+    windowSelect.value = state.display.range ?? "day";
+    const zoneSelect = el<HTMLSelectElement>("zone");
+    zoneSelect.options[0].textContent = words.local;
+    zoneSelect.value = state.display.timeZone ?? "local";
+  }
   el("personLabel").textContent = t("people");
   el("add").textContent = t("add");
   el("layout").textContent = `${t("layout")}: ${t(state.display.layout)}`;
@@ -172,7 +252,7 @@ function render() {
     ? state.people.map((p) =>
       `<option value="${esc(p.id)}">${esc(p.name)}</option>`
     ).join("")
-    : `<option value="">${esc(t("empty"))}</option>`;
+    : `<option value="">${esc(t("noProfiles"))}</option>`;
   select.disabled = !state.people.length;
   select.value = state.selected;
   const p = selected();
@@ -200,13 +280,15 @@ function render() {
         t(v)
       }</option>`
     ).join("")
-  }</select></label><label>${
-    t("font")
-  }<select id="font"><option value="system" ${
-    state.font === "system" ? "selected" : ""
-  }>${t("system")}</option><option value="pixel" ${
-    state.font === "pixel" ? "selected" : ""
-  }>${t("pixel")}</option></select></label><label>${
+  }</select></label>${
+    showcase
+      ? ""
+      : `<label>${t("font")}<select id="font"><option value="system" ${
+        state.font === "system" ? "selected" : ""
+      }>${t("system")}</option><option value="pixel" ${
+        state.font === "pixel" ? "selected" : ""
+      }>${t("pixel")}</option></select></label>`
+  }<label>${
     t("language")
   }<select id="language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option></select></label></section><section><h2>${
     t("data")
@@ -220,6 +302,7 @@ function render() {
   el<HTMLSelectElement>("language").value = state.language;
   for (const id of ["theme", "font", "language"] as const) {
     const input = el<HTMLSelectElement>(id);
+    if (!input) continue;
     input.onchange = () => {
       const value = input.value;
       if (!mayDiscard()) {
@@ -378,11 +461,15 @@ el<HTMLButtonElement>("direction").onclick = () => {
 el<HTMLButtonElement>("settings").onclick = () => {
   if (!panel.hidden && !mayDiscard()) return;
   panel.hidden = !panel.hidden;
+  if (!panel.hidden) el<HTMLButtonElement>("close").focus();
 };
 el<HTMLButtonElement>("close").onclick = () => {
   if (!mayDiscard()) return;
   panel.hidden = true;
   el<HTMLButtonElement>("settings").focus();
+};
+panel.onkeydown = (event) => {
+  if (event.key === "Escape") el<HTMLButtonElement>("close").click();
 };
 el<HTMLInputElement>("file").onchange = async (event) => {
   const input = event.target as HTMLInputElement, file = input.files?.[0];
@@ -452,9 +539,35 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener(
   "change",
   sceneUpdate,
 );
+if (compact) {
+  el<HTMLSelectElement>("window").onchange = ({ currentTarget }) => {
+    const range = (currentTarget as HTMLSelectElement).value;
+    if (mayDiscard()) {
+      write({ ...state, display: { ...state.display, range } });
+      render();
+    } else el<HTMLSelectElement>("window").value = state.display.range ?? "day";
+  };
+  el<HTMLSelectElement>("zone").onchange = ({ currentTarget }) => {
+    const timeZone = (currentTarget as HTMLSelectElement).value === "UTC"
+      ? "UTC"
+      : "local";
+    if (mayDiscard()) {
+      write({ ...state, display: { ...state.display, timeZone } });
+    }
+    render();
+  };
+  el<HTMLInputElement>("showAll").onchange = ({ currentTarget }) => {
+    const expanded = (currentTarget as HTMLInputElement).checked;
+    scene.hidden = !expanded;
+    el("clock").hidden = expanded;
+    el("layout").hidden = !expanded;
+    sceneUpdate();
+  };
+}
 render();
+if (showcase) document.body.dataset.demoReady = "true";
 if (readFailed) message(t("readError"));
-if ("serviceWorker" in navigator) {
+if (!showcase && "serviceWorker" in navigator) {
   void navigator.serviceWorker.register("/sw.js").then(async (registration) => {
     await navigator.serviceWorker.ready;
     if (!readFailed && !status.textContent) {
@@ -464,4 +577,4 @@ if ("serviceWorker" in navigator) {
   }).catch(() => {
     if (!readFailed && !status.textContent) message(t("offlineUnavailable"));
   });
-} else if (!readFailed) message(t("offlineUnavailable"));
+} else if (!showcase && !readFailed) message(t("offlineUnavailable"));

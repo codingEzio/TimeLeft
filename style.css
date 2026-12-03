@@ -5,3 +5,34 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#141819;--panel:#141819;--ink:#eef0eb;--muted:#a7afac;--line:#46504d;--tone-accent:#ff6861;--face:#202628;--shadow:0 12px 38px #0007;color-scheme:dark}}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink)}button,input,select{font:inherit;color:inherit}button,select,input{accent-color:var(--tone-accent)}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--tone-accent);outline-offset:2px}#app{height:100dvh;min-height:400px;display:flex;flex-direction:column;overflow:hidden}header{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.13em}.brand-mark{color:var(--tone-accent);font-size:22px}.icon{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--face);font-size:20px}.instrument{min-height:0;flex:1;display:flex;flex-direction:column;padding:14px 20px 18px;gap:10px}.controls{display:flex;align-items:end;gap:8px;max-width:1100px;width:100%;margin:0 auto}.control-label{display:grid;gap:4px;font-size:11px;color:var(--muted);min-width:0;flex:1}.control-label select{width:100%;min-width:0}.button,.control-label select,aside input,aside select{border:1px solid var(--line);border-radius:8px;background:var(--face);padding:9px 11px;min-height:40px}.button:hover,.icon:hover{border-color:var(--ink)}.scene{position:relative;min-height:100px;flex:1;width:min(1100px,100%);margin:0 auto}.scene .time-canvas-surface{position:absolute;inset:0}.hint{color:var(--muted);font-size:12px;max-width:1100px;width:100%;margin:0 auto;min-height:1.2em}aside{position:fixed;z-index:3;right:16px;top:68px;bottom:16px;width:min(390px,calc(100% - 32px));background:var(--face);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto;padding:18px 20px}aside[hidden]{display:none}.panel-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-18px;background:var(--face);padding-bottom:10px;z-index:1}.panel-head h1{font-size:19px;margin:0}.panel-head button{font-size:25px}aside section{border-top:1px solid var(--line);padding-bottom:10px}aside section h2{margin:20px 0 12px;text-transform:uppercase;font-size:11px;letter-spacing:.14em;color:var(--muted)}aside label{display:block;font-size:12px;color:var(--muted);margin:12px 0}aside label>input,aside label>select{display:block;width:100%;margin-top:6px;color:var(--ink)}aside p{font-size:12px;line-height:1.5;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.danger{color:var(--tone-accent);border:0;background:transparent;padding:10px}.status{position:fixed;left:20px;bottom:2px;z-index:4;color:var(--muted);font-size:11px;pointer-events:none}.preview{position:fixed;z-index:5;inset:0;background:#0007;display:grid;place-items:center;padding:20px}.preview[hidden]{display:none}.preview-card{background:var(--face);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(420px,100%);box-shadow:var(--shadow)}.preview-card h2{font-size:18px;margin:0 0 12px}.preview-card p{line-height:1.5}.preview-card .actions{justify-content:flex-end}.preview-card .details{color:var(--muted);font-size:13px}
 @media(max-width:560px){header{height:50px;padding:0 14px}.instrument{padding:10px 10px 20px}.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.control-label{grid-column:1}.controls .add{grid-column:2}.controls .layout{grid-column:1;grid-row:2}.controls .direction{grid-column:2;grid-row:2}.scene{min-height:130px}.button{font-size:12px}aside{top:58px}}
+
+#app[data-compact] { min-height: 0; }
+#app[data-compact] > header { height: 44px; }
+#app[data-compact] .instrument { gap: 6px; padding: 6px 16px 10px; }
+#app[data-compact] .clock-options { position: relative; z-index: 2; width: min(100%, 1100px); margin-inline: auto; }
+#app[data-compact] .clock-options summary { cursor: pointer; width: fit-content; padding: 6px 0; }
+#app[data-compact] .clock-fields { position: absolute; inset: 100% auto auto 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; width: min(360px, 100%); border: 1px solid var(--line); border-radius: 10px; background: var(--face); box-shadow: var(--shadow); }
+#app[data-compact] .clock-fields .control-label { grid-column: auto; }
+#app[data-compact] .clock-all { grid-column: 1 / -1; }
+#app[data-compact] .controls { display: flex; justify-content: space-between; }
+#app[data-compact] .controls .direction { order: -1; }
+#app[data-compact] .clock { flex: 1; display: grid; grid-template-columns: minmax(0, 580px); align-content: center; justify-content: center; gap: 6px; width: min(1100px, 100%); margin-inline: auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--face); }
+#app[data-compact] .clock[hidden], #app[data-compact] .scene[hidden] { display: none; }
+#app[data-compact] #reading { font: 600 clamp(2rem, min(12vw, 15dvh), 5.2rem)/1.05 var(--font-numeric); overflow-wrap: anywhere; }
+#app[data-compact] #progress { width: 100%; height: 8px; accent-color: var(--tone-accent); }
+#app[data-compact] #bounds { color: var(--muted); font-size: .75rem; }
+#app[data-compact] .scene { min-height: 0; }
+#app[data-compact] aside { top: 50px; }
+#app[data-showcase] { height: 100%; }
+#app[data-showcase] aside { top: 88px; bottom: 34px; }
+#app[data-showcase] .status { bottom: 31px; background: var(--face); }
+@media (max-height: 410px) {
+  #app[data-compact] .controls { display: flex; align-items: end; }
+  #app[data-compact] .controls .button { white-space: normal; line-height: 1.05; }
+  #app[data-compact] .hint:empty { display: none; }
+}
+#app[data-showcase] > header { display: none; }
+#app[data-showcase] .clock-actions { display: flex; width: min(1100px, 100%); margin-inline: auto; align-items: center; gap: 8px; }
+#app[data-showcase] .clock-options { flex: 1; margin: 0; }
+#app[data-showcase] .clock-fields { z-index: 2; }
+#app[data-showcase] #settings { flex: 0 0 38px; }

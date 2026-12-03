@@ -14,6 +14,8 @@ export type Display = {
   direction: "remaining" | "elapsed";
   units: Record<string, string>;
   enabledUnits: Record<string, string[]>;
+  range?: string;
+  timeZone?: "local" | "UTC";
 };
 export type State = {
   version: 1;
@@ -70,7 +72,11 @@ export function validDisplay(value: unknown): value is Display {
   if (
     !obj(value) || !["contours", "core"].includes(String(value.layout)) ||
     !["remaining", "elapsed"].includes(String(value.direction)) ||
-    !obj(value.units) || !obj(value.enabledUnits)
+    !obj(value.units) || !obj(value.enabledUnits) ||
+    (value.range !== undefined &&
+      (typeof value.range !== "string" || !ranges.has(value.range))) ||
+    (value.timeZone !== undefined && value.timeZone !== "local" &&
+      value.timeZone !== "UTC")
   ) return false;
   if (
     !Object.entries(value.units).every(([k, v]) =>

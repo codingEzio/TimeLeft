@@ -27,6 +27,8 @@ data or moving to another address or device.
 - After an initial visit, browsers that support service workers on the chosen
   origin can reload and edit local data offline. The UI reports availability.
 
+Open `/?view=compact` for one live range and a progress bar. Clock options exposes the range, UTC or device time, and the full canvas. Profiles and backups use the same local data as the regular view.
+
 ## Font preparation
 
 The source excludes the font binary. Download the [v0.1.1 web release](https://github.com/codingEzio/DeparturePixelZh-OSS/releases/download/v0.1.1/DeparturePixelZh-0.1.1-web.zip) and run `python3 scripts/prepare_font.py /path/to/DeparturePixelZh-0.1.1-web.zip` before `deno task build`. The script verifies the release ZIP SHA-256 `d0784670f40f898b4909189695c945e02392105725988b7c0e7df28baca4c892` and the exact font SHA-256; build fails on a missing or changed font. The prepared font is local and ignored by Git. The built app works offline. Existing matching regular files are reused; other existing targets are preserved and cause an error. Safe preparation requires Python support for `O_NOFOLLOW`, `O_NONBLOCK`, and a filesystem supporting hard links. Unsupported environments fail without replacing the target. Termux and Windows have not been tested.
