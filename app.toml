@@ -1,0 +1,23 @@
+id = "timeleft"
+name = "X-TimeLeft"
+kind = "web"
+status = "active"
+managed = true
+exempt = false
+autostart = true
+data_paths = ["@project/Local"]
+config_paths = ["@project/deno.json"]
+git_policy = "private"
+paths = "portable"
+
+[backup]
+"policy" = "preserve in place"
+
+[run]
+"cmd" = ["/opt/homebrew/bin/deno", "run", "--allow-net", "--allow-read", "--allow-env=PROJECT_PORT", "@project/scripts/serve.ts"]
+"cwd" = "@project"
+"env" = { "PATH" = "@host", "HOME" = "~", "PROJECT_PORT" = "10007" }
+"launchd" = { "KeepAlive" = true, "ThrottleInterval" = 5, "ExitTimeOut" = 35 }
+"port" = 10007
+"bind" = "0.0.0.0"
+"health_url" = "http://127.0.0.1:10007/health"

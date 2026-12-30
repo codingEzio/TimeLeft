@@ -1,6 +1,15 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+if (await Deno.stat(join(root, "app.toml")).then(
+  (file) => file.isFile,
+  (error) => {
+    if (error instanceof Deno.errors.NotFound) return false;
+    throw error;
+  },
+)) {
+  throw new Error("Legacy manager retired. Use zp group X-TimeLeft apply.");
+}
 const workspace = Deno.env.get("TIMELEFT_WORKSPACE") ?? dirname(root),
   runtime = join(root, "Local", "runtime"),
   deploy = join(root, "deploy");
