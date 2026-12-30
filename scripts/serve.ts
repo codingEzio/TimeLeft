@@ -1,5 +1,7 @@
-const loopback = Deno.args.includes("--loopback");
-const port = Number(
+import { platform } from "./platform.ts";
+const zp = platform();
+const loopback = zp.verify || Deno.args.includes("--loopback");
+const port = zp.port || Number(
   Deno.env.get(loopback ? "TIMELEFT_PORT" : "PROJECT_PORT") ??
     (loopback ? "0" : "NaN"),
 );
@@ -20,28 +22,34 @@ const files: Record<string, [string, string]> = {
     "font/woff2",
   ],
 };
-Deno.serve({
-  hostname: host,
-  port,
-  onListen: ({ port }) =>
-    console.log(`TimeLeft: http://${loopback ? host : "localhost"}:${port}/`),
-}, async (request) => {
-  const pathname = new URL(request.url).pathname;
-  if (pathname === "/health") return new Response("ok");
-  const file = files[pathname];
-  if (!file) return new Response("Not found", { status: 404 });
-  try {
-    return new Response(
-      await Deno.readFile(new URL(`../dist/${file[0]}`, import.meta.url)),
-      {
-        headers: {
-          "content-type": file[1],
-          "cache-control": "no-cache",
-          "x-content-type-options": "nosniff",
+const server = Deno.serve(
+  {
+    hostname: host,
+    port,
+    onListen: ({ port }) =>
+      console.log(`TimeLeft: http://${loopback ? host : "localhost"}:${port}/`),
+  },
+  zp.measure(async (request) => {
+    const answer = zp.control(request);
+    if (answer) return answer;
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/health") return new Response("ok");
+    const file = files[pathname];
+    if (!file) return new Response("Not found", { status: 404 });
+    try {
+      return new Response(
+        await Deno.readFile(new URL(`../dist/${file[0]}`, import.meta.url)),
+        {
+          headers: {
+            "content-type": file[1],
+            "cache-control": "no-cache",
+            "x-content-type-options": "nosniff",
+          },
         },
-      },
-    );
-  } catch {
-    return new Response("Build TimeLeft first", { status: 503 });
-  }
-});
+      );
+    } catch {
+      return new Response("Build TimeLeft first", { status: 503 });
+    }
+  }),
+);
+zp.ready(() => server.shutdown());
